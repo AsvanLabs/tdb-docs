@@ -13,9 +13,9 @@ mkdocs serve          # http://127.0.0.1:8000
 
 ```bash
 mkdocs build --strict
-python3 ../tdb-internal/scripts/check_docs_versions.py   # samples match the shipped releases
-python3 ../tdb-internal/scripts/check_env_reference.py   # every TDB_* variable is documented
 ```
+
+Then run the maintainers' version and environment-variable checks.
 
 Text describing a release goes out only after that release is tagged.
 
