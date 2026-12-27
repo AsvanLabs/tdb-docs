@@ -194,6 +194,7 @@ The commercial editions ship the same product except for the Mid-Market features
 | REST query endpoint (SELECT and CTEs) | ✅ | ✅ | ✅ | ✅ |
 | PostgreSQL wire gateway (unchanged Postgres clients) | ❌ | ✅ | ✅ | ✅ |
 | Row limit per response † | 1,000 | 1,000 by default, configurable | 1,000 by default, configurable | 1,000 by default, configurable |
+| Limits on a query's result size, memory and running time | ✅ | ✅ | ✅ | ✅ |
 | Read past the row limit: page with a cursor, or stream as NDJSON or CSV | ❌ | ✅ | ✅ | ✅ |
 | MCP tools | `query_source` | All 7 | All 7, plus `run_approved` for callers an approval rule applies to | All 7, plus `run_approved` for callers an approval rule applies to |
 | MCP tool allow-lists per key | ❌ | ✅ | ✅ | ✅ |
