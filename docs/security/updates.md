@@ -77,6 +77,29 @@ Edition's security policy and known design constraints, see the
 [`SECURITY.md`](https://github.com/tdb-project/tdb-community/blob/main/SECURITY.md)
 in the open-source repository.
 
+### 2026-12-27 — Changes by administrators were not in the audit log
+
+**Fixed in enterprise 0.44.0 and community 0.20.0.** Found in our own review.
+
+The audit log recorded queries, refusals and sign-ins, but not what administrators changed. Someone with
+an admin key could create another key, raise a key's role, or register or delete a source, and the log
+would show nothing. In community this applies to registering and deleting the source. The application log
+named sources registered and deleted, but nothing about keys. An enterprise audit entry also could not say
+which key had made a request: it held only the key's first six characters, which several keys can share.
+
+From these versions each such change writes an [entry](audit.md#administrator-changes), and a change that
+cannot be recorded is refused, except revoking a key. Enterprise entries carry the key's ID and name.
+
+**Also in enterprise 0.44.0:** TDB does not start with a `TDB_JWT_SECRET` shorter than 32 characters. It
+used to accept any length, and someone holding one valid token could guess a short secret on their own
+computer, then sign themselves an admin token.
+
+**What remains:** changes made before the upgrade cannot be reconstructed from the log.
+
+**Action:** check the length of `TDB_JWT_SECRET`, then upgrade. If it is under 32 characters, set a new one
+now: that needs no upgrade, and signs everyone out once. After upgrading, review your keys and
+their roles with `GET /v1/auth/keys`.
+
 ### 2026-12-27 — One query could use up the server's memory
 
 **Both editions; fixed in enterprise 0.43.0 and community 0.19.0.** We know of no use of it.
