@@ -152,7 +152,7 @@ copilot, and with a tamper-evident audit log you own.
 
     ---
 
-    An NDJSON audit log on every query, signed and hash-chained so tampering is
+    An NDJSON audit log on every query and administrator change, signed and hash-chained so tampering is
     detectable, naming the AI client behind each MCP call, with integrity
     verification via `GET /v1/audit/verify` and incremental export to Splunk HEC
     or S3. Prometheus metrics and a health check cover the rest of operations.

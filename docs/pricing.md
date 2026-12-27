@@ -45,7 +45,7 @@ This page shows exactly what each edition includes. **For pricing and a free 30-
 
     **Audit**
 
-    - Local NDJSON audit log (append-only): every query, refusal and failure, with an option to keep values out
+    - Local NDJSON audit log (append-only): every query, refusal and failure, and each source added or removed, with an option to keep values out
 
     **Install**
 
@@ -95,6 +95,7 @@ This page shows exactly what each edition includes. **For pricing and a free 30-
     **Audit**
 
     - Signed hash-chained audit log (SHA-256, tamper-evident)
+    - [Administrator changes](security/audit.md#administrator-changes) in the log: who created, changed or revoked a key, or changed a source, with old and new values *(from 0.44.0)*
     - `GET /v1/audit/verify` — walk the chain, detect tampering
     - Configurable retention — seal the log into verifiable segments by size or age; TDB never deletes an entry
 
@@ -211,6 +212,8 @@ The commercial editions ship the same product except for the Mid-Market features
 | Tenants: several teams or customers on one deployment, each with its own audit log | ❌ | ❌ | On request | ✅ |
 | **Audit** | | | | |
 | Local NDJSON audit log | ✅ | ✅ | ✅ | ✅ |
+| Changes to sources in the log | ✅ | ✅ | ✅ | ✅ |
+| Changes to API keys in the log, with old and new values | ❌ | ✅ | ✅ | ✅ |
 | Hash-chained tamper-evident log | ❌ | ✅ | ✅ | ✅ |
 | Log integrity verification | ❌ | ✅ | ✅ | ✅ |
 | Audit log retention (sealed segments) | ❌ | ✅ | ✅ | ✅ |
