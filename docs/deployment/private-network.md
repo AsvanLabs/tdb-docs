@@ -59,10 +59,13 @@ any internal tool.
 
 ## Rolling it out to many people
 
-**Give each person their own API key**, never a shared one. The audit log records the first
-six characters of the key with every query (`key_hint`), so a key per person is what lets you
-say who asked; a [policy rule](../security/policies.md) can match the key by name. With a
-shared key, every query looks the same.
+**Give each person their own API key**, never a shared one. You can then revoke one person's
+access alone, and a [policy rule](../security/policies.md) can match the key by name.
+
+To see **who** asked in the audit log, have people sign in with [SSO](../auth/sso.md) or a
+[JWT](../auth/jwt.md): the log then names the person (`user`). An API key is recorded only as its
+first six characters (`key_hint`). Keys created in TDB all start with `tdbk_`, so several keys
+can share one hint, and it does not identify a person on its own.
 
 ```bash
 curl -X POST https://tdb.internal/v1/auth/keys \
