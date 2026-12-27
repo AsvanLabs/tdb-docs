@@ -76,7 +76,7 @@ When the license is missing, invalid, or expired, the server keeps running and
 
 | Variable | Since | Default | Description |
 |---|---|---|---|
-| `TDB_JWT_SECRET` | All releases | *(required)* | HMAC secret for signing JWT tokens. Generate with: `python -c "import secrets; print(secrets.token_hex(32))"`. TDB returns HTTP 503 if this is not set and JWT/OAuth is used. |
+| `TDB_JWT_SECRET` | All releases | *(required)* | HMAC secret for signing JWT tokens. Generate with: `python -c "import secrets; print(secrets.token_hex(32))"`. TDB returns HTTP 503 if this is not set and JWT/OAuth is used. **From 0.44.0, TDB does not start if it is shorter than 32 characters.** |
 | `TDB_JWT_EXPIRE_MINUTES` | All releases | `60` | JWT token lifetime in minutes. Increase for longer-lived sessions. |
 | `TDB_ADMIN_USER` | All releases | *(required)* | Admin login username. Used by `POST /v1/auth/token` and the OAuth authorize form. |
 | `TDB_ADMIN_PASSWORD` | All releases | *(required)* | Admin login password. |

@@ -8,7 +8,8 @@ TDB writes a tamper-evident, hash-chained audit log for every query, **every ref
 
 The log is NDJSON (newline-delimited JSON), one JSON object per line. Default path: `tdb_audit.jsonl`. Override with `TDB_LOG_FILE`.
 
-There are two entry types, distinguished by `event`: `query` for a query that ran, and `denied` for an attempt that was refused. Both are signed into the same chain. Enterprise also records events that are neither, such as sign-ins and, from 0.32.0, [query approvals](approvals.md#audit): `approval_requested` and `approval_decided`.
+There are two entry types, distinguished by `event`: `query` for a query that ran, and `denied` for an attempt that was refused. Both are signed into the same chain. Enterprise also records events that are neither, such as sign-ins and, from 0.32.0, [query approvals](approvals.md#audit): `approval_requested` and `approval_decided`. From enterprise 0.44.0 and community 0.20.0 it also
+records [changes made by administrators](#administrator-changes).
 
 **`event: "query"` — a query that executed:**
 
@@ -34,7 +35,8 @@ There are two entry types, distinguished by `event`: `query` for a query that ra
 | `sql` | The SQL statement executed (or `<view:name>` for named views). With [`TDB_AUDIT_SQL=redacted`](#keeping-values-out-of-the-log), the statement with its values replaced by `?` |
 | `sql_redacted`, `sql_sha256` | From community 0.16.0 / enterprise 0.27.0, with `TDB_AUDIT_SQL=redacted` only: `true`, and the SHA-256 of the redacted text. Runs of one statement with different values share it |
 | `rows_returned` | Number of rows included in the response (`query` entries only) |
-| `key_hint` | First 6 characters of the key that made the request, then `...`. The raw key is never written to the log |
+| `key_hint` | First 6 characters of the key that made the request, then `...`. The raw key is never written to the log. Every key created in TDB starts with `tdbk_`, so several can share a hint: use `key_id` |
+| `key_id`, `key_name` | Enterprise, from 0.44.0: the ID and name of the key that made the request, for a key [created in TDB](../auth/api-keys.md), including one since revoked. A static key from `TDB_API_KEYS` has only `key_hint` |
 | `user`, `user_id`, `user_inactive` | From 0.24.0, entries made with a JWT: `user` is the person (the full value, so two people cannot look alike). [SSO](../auth/sso.md) entries add `user_id`, and `user_inactive` when a removed person is refused. API key entries do not have these |
 | `seq` | Monotonically increasing sequence number, starting from 1 |
 | `prev_hash` | SHA-256 hash of the previous entry (genesis entry uses `000...0`) |
@@ -86,6 +88,52 @@ before and after a change of mode sit in one log, and in enterprise the hash cha
 From the same releases, a **new** audit file is created with mode `0600`, readable only by the user
 TDB runs as. An existing file keeps its mode, so check it with `ls -l`. A log shipper that runs as
 another user needs access granted to a new file, for example by running it as the same user.
+
+---
+
+## Administrator changes
+
+!!! info "From enterprise 0.44.0 / community 0.20.0"
+
+Each change below writes one entry. The usual fields (`key_hint`, `key_id`, `key_name`, `user`) say
+**who made the change**; the fields here say what was changed.
+
+| `event` | Written when | Fields |
+|---|---|---|
+| `source_registered`, `source_deleted` | A source is added or removed (**both editions**) | `source_id`, `source_name`, `source_type` |
+| `key_created` | An API key is created | `target_key_id`, `target_key_name`, `role`, `rate_limit`, `expires_at` |
+| `key_changed` | A key's settings change | the target, `change` (`role`, `allowed_tools`, `rate_limit`, `lean_mode`, `attributes`), `old`, `new` |
+| `key_rotated` | A key is replaced | the target, `new_key_id` |
+| `key_revoked` | A key is revoked | the target |
+| `annotations_changed`, `annotations_deleted` | Annotations are written or removed | `source_id`, `source_name`, `count`, `targets` (table and column, at most 100) |
+
+```json
+{
+  "event": "key_changed",
+  "key_hint": "tdbk_a...",
+  "key_id": "0b1c...",
+  "key_name": "alice.admin",
+  "target_key_id": "97ea...",
+  "target_key_name": "reporting-agent",
+  "change": "role",
+  "old": "read",
+  "new": "admin"
+}
+```
+
+- **Never recorded:** a raw key, a source's connection (host, user, password, file path) or the text of
+  an annotation. With `TDB_AUDIT_SQL=redacted`, the values of a key's attributes are `?`.
+- **No entry, no change.** If the log cannot be written, the change is refused with a 500 and nothing is
+  altered. The exception is **revoking a key**, which always works, so that a full disk cannot keep a leaked
+  key alive. The application log then has `audit_append_failed event=key_revoked`.
+- **Not covered:** settings that change when TDB restarts, such as `TDB_API_KEYS`.
+
+Every role change, from the log:
+
+```bash
+jq -r 'select(.event == "key_changed" and .change == "role")
+  | [.ts, .user // .key_name // .key_hint, .target_key_name, .old, .new] | @tsv' tdb_audit.jsonl
+```
 
 ---
 

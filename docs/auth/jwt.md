@@ -8,7 +8,7 @@ Tokens are signed HS256 using `TDB_JWT_SECRET`.
 ## Required environment variables
 
 ```bash
-TDB_JWT_SECRET=<64-char hex>        # Required — server will return 503 without it
+TDB_JWT_SECRET=<64-char hex>        # Required — 503 without it; from 0.44.0 at least 32 characters
 TDB_ADMIN_USER=admin                # Required — login username
 TDB_ADMIN_PASSWORD=<password>       # Required — login password
 TDB_JWT_EXPIRE_MINUTES=60           # Optional — token lifetime (default: 60 minutes)

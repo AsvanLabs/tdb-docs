@@ -827,7 +827,8 @@ From community 0.12.0 / enterprise 0.18.0, every entry written while serving
 handshake-era client is named by its `User-Agent`, because it names itself only
 at `initialize`, which a stateless server cannot tie to later calls. Both are
 self-reported by the client: use them to tell AI tools apart, not as proof of
-identity. The key that made the call is still `key_hint`.
+identity. The key that made the call is `key_id` (enterprise, from 0.44.0)
+or `key_hint`.
 
 From community 0.13.0 / enterprise 0.21.0, an entry for a call served in
 [Lean Mode](#saving-tokens-lean-mode) also carries `lean`: the settings applied, for
