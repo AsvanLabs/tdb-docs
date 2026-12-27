@@ -80,6 +80,7 @@ in the open-source repository.
 ### 2026-12-27 — One query could use up the server's memory
 
 **Both editions; fixed in enterprise 0.43.0 and community 0.19.0.** We know of no use of it.
+Advisory: [GHSA-v742-w4x9-qx9q](https://github.com/tdb-project/tdb-community/security/advisories/GHSA-v742-w4x9-qx9q).
 
 TDB limited how many rows a query returns, but not how large they are. Anyone with a key allowed to
 query a source could send one short statement whose few rows, or a single value, add up to
