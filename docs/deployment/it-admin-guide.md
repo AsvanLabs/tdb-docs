@@ -63,8 +63,11 @@ not include or redistribute it. See [§5.4](#54-sql-server-driver).
 
 Notes that drive sizing:
 - The image is **~520 MB on disk / ~130 MB compressed**.
-- **CSV** queries run in-process via **DuckDB**, which is memory- and CPU-hungry on
-  large files (it reads the file per query — see [§6](#6-security-model-what-an-admin-must-know)). RAM should
+- **CSV, Parquet, DuckDB and MongoDB** queries run in **DuckDB**, which is memory- and CPU-hungry on
+  large files (it reads the file per query — see [§6](#6-security-model-what-an-admin-must-know)). From **0.43.0** they
+  run in separate processes that together may use `TDB_ENGINE_MEMORY_MB`: 1 GB, or 60% of the container's
+  memory if that is less. **2 GB is a good minimum** for a deployment that uses them; for heavier queries raise both the
+  container's memory and the setting. Before 0.43.0 nothing limited them: RAM had to
   comfortably exceed your largest CSV working set. Database connectors push the query to
   the remote engine and, from **0.2.1**, read only the rows they return — so the TDB host
   stays light regardless of how large the result set would have been. On **0.2.0 and
@@ -627,8 +630,10 @@ collections a query reads into its own engine and runs the SQL there, so plan fo
   copying more than `TDB_MONGO_MAX_BYTES` (256 MB of BSON), is refused (400
   `collection_too_large`), never answered in part. Narrow a larger one with a registered
   `filter`.
-- **Memory and time.** A query holds its copy in memory, about four times the BSON size,
-  until it ends: size the container for the number of concurrent MongoDB queries times
+- **Memory and time.** A query holds its copy in memory, up to about four times the BSON size,
+  until it ends. From **0.43.0** that counts towards `TDB_ENGINE_MEMORY_MB`, and a query that does not
+  fit is refused (400 `query_out_of_memory`): copying 229 MB worked in a 4 GB container and was refused
+  in a 1 GB one. Before 0.43.0, size the container for the number of concurrent MongoDB queries times
   the copy. 100,000 documents of about 1 KB take about 3 s to copy.
 - **The user: the built-in `read` role.** A user that can write, directly or through an
   inherited role, is refused (403). Reads default to `secondaryPreferred`.
@@ -706,7 +711,7 @@ grants nothing beyond what was issued.
 
 ### 6.4 DuckDB / query engine access
 
-- CSV and Parquet sources are queried **in-process by DuckDB**; there is no DuckDB
+- CSV and Parquet sources are queried **by DuckDB, inside the TDB container** (from 0.43.0 in processes of its own); there is no DuckDB
   server, and TDB keeps no DuckDB database of its own. DuckDB reads the file directly per
   query.
 - A **DuckDB source** (enterprise, from 0.23.0) is a DuckDB database file *you* provide.
@@ -867,7 +872,7 @@ What to expect qualitatively:
   whatever your SQL says. TDB appends `LIMIT <n>` only when the statement does not
   already contain the word `LIMIT`, so a query carrying its own `LIMIT 100000` — or one
   that merely mentions the word, such as a `credit_limit` column — reaches the source
-  uncapped. The *fetch* is therefore what enforces the ceiling: a server-side cursor on
+  uncapped. The *fetch* is therefore what enforces the ceiling: reading row by row on
   PostgreSQL, an unbuffered cursor on MySQL, a bounded fetch on SQL Server, Snowflake,
   ClickHouse, CSV, Parquet and DuckDB. A two-million-row query returning ten rows costs the TDB host under a
   megabyte. **On 0.2.0 and earlier this was not true** — the full result set was read
@@ -884,6 +889,13 @@ What to expect qualitatively:
 - **CSV, Parquet, DuckDB and MongoDB too, from 0.40.1.** They run in TDB's own DuckDB
   engine, with no server to ask, so TDB interrupts the query itself at the limit; before
   0.40.1 a long query on them ran to completion.
+- **One query cannot use up the server's memory (0.43.0 and later).** A result over
+  `TDB_MAX_RESPONSE_BYTES` (16 MB) is refused, and file and MongoDB queries run in separate
+  processes under `TDB_ENGINE_MEMORY_MB`. **Before 0.43.0 one short query could end the
+  server**: see [Security & updates](../security/updates.md).
+- **Temporary files.** From 0.43.0 such a query may write up to `TDB_ENGINE_SPILL_MB` (1 GB) to `/tmp`
+  when it does not fit in memory. They hold source data and are removed after the query. Set `0` to forbid it. With
+  a read-only root filesystem, mount a writable `/tmp`, or those queries are refused instead.
 - **A limit this does not remove.** A
   timeout bounds *duration*, not *cost*: a heavy join still consumes the source for as
   long as it is allowed to run. Giving TDB its own read-only database role with a

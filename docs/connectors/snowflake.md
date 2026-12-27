@@ -284,6 +284,10 @@ request sets the per-query maximum. TDB appends `LIMIT <n>` to your SQL if no `L
 clause is present. If your SQL already contains a `LIMIT` clause, TDB uses it as-is.
 Snowflake uses standard SQL `LIMIT` syntax.
 
+From 0.43.0 a result over `TDB_MAX_RESPONSE_BYTES` (16 MB) is refused too. Snowflake sends rows in
+blocks, and TDB refuses a block over 64 MB (or four times that limit, if more) before downloading it,
+so a stream of very wide rows can be refused.
+
 ---
 
 ## Minimum required database permissions

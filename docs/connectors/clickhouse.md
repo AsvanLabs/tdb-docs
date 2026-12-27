@@ -124,6 +124,10 @@ profile check.
 
 - **Timeout.** Each query carries `max_execution_time` = `TDB_QUERY_TIMEOUT` (streams:
   `TDB_STREAM_TIMEOUT`); ClickHouse ends it and TDB answers `504 query_timeout`.
+- **Size.** From 0.43.0 a result over `TDB_MAX_RESPONSE_BYTES` is refused, and so is a block of
+  rows over 64 MB (or four times that limit, if more), before it is read whole. A stream whose sorted or computed rows average over
+  about 8 KB can meet the block limit. TDB no longer asks ClickHouse to compress what it sends, so
+  a large stream uses more network.
 - **Row cap.** TDB adds `LIMIT n + 1` where the query has none and reads the result only
   up to that row, whatever the query's own `LIMIT`; the rest is cut off at the socket and
   stops on the server. The same for a [stream](../api/query.md#streaming-a-whole-result)

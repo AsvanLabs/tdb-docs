@@ -18,7 +18,7 @@ memory and then cuts it.
 | PostgreSQL, 2,000,000-row result, 10 returned | 184 MB | **0.3 MB** | enterprise 0.2.1 |
 | CSV, 200,000-row file | 30.9 MB | **0.01 MB** | community 0.4.4 |
 
-Every connector reads a bounded batch: a server-side cursor on PostgreSQL, an unbuffered
+Every connector reads a bounded batch: one row at a time on PostgreSQL (a server-side cursor before 0.43.0), an unbuffered
 cursor on MySQL, a limited fetch on SQL Server, Snowflake, CSV, Parquet and DuckDB files, and on
 ClickHouse a block read that stops at the cap and closes the connection. MongoDB is the
 exception: TDB copies the collections a query reads before it runs the SQL, so what bounds
@@ -26,6 +26,34 @@ a MongoDB query is the copy: at most `TDB_MONGO_MAX_DOCUMENTS` documents in each
 reads and `TDB_MONGO_MAX_BYTES` of BSON in all (100,000 and 256 MB by default), not the row cap
 ([MongoDB](../connectors/mongodb.md)). See
 [capacity planning](it-admin-guide.md#8-performance-capacity).
+
+Rows can be large, so a row count alone does not bound memory. **From enterprise 0.43.0 and
+community 0.19.0** two more limits do:
+
+- **A result over `TDB_MAX_RESPONSE_BYTES` (16 MB) is refused**, and TDB stops reading once it
+  is passed. Snowflake and ClickHouse send blocks of many rows, so there TDB may hold one block of
+  up to 64 MB. One single huge value from a database still arrives whole.
+- **CSV, Parquet, DuckDB and MongoDB queries run in separate processes**, which together may use
+  `TDB_ENGINE_MEMORY_MB` (1 GB). Past it the largest query is ended and refused with 400
+  `query_out_of_memory`; TDB and the other queries carry on.
+
+Measured on a container with 2 GB: six queries that each build gigabytes were refused while 324
+ordinary ones ran beside them, all answered.
+
+## What the separate processes cost
+
+Enterprise 0.42.1 against 0.43.0, same machine:
+
+| | 0.42.1 | 0.43.0 |
+|---|---:|---:|
+| Small CSV query, one caller, median | 31 ms | 35 ms |
+| Small CSV query, 16 callers | 148 req/s | 166 req/s |
+| Six heavy queries at once on a 917 MB CSV | 3.9 s, 4.0 GB | 10.6 s, **1.9 GB** |
+| MongoDB, copying 229 MB | 1.4 s | 3.0 s |
+
+Of eight heavy queries on that 917 MB file, seven ran within the 1 GB default; a sort of the whole
+file was refused. If your queries are heavy, give the container more memory and raise
+`TDB_ENGINE_MEMORY_MB`.
 
 ## CSV and Parquet scale with concurrency
 
@@ -44,11 +72,11 @@ From enterprise 0.5.1 / community 0.4.6. The file is not loaded into memory: eac
 reads it, so an edited file is seen straight away.
 
 
-**From enterprise 0.26.0**, each file has its own engine, limited to 4 threads so several busy
+**From enterprise 0.26.0 to 0.42.1**, each file had its own engine, limited to 4 threads so several busy
 sources do not oversubscribe the CPU. On 6 cores, 16 concurrent queries across 8 sources ran at
 81 req/s, against 84 on one shared engine. A single query on a 129 MB CSV took 641 ms, up from
-455 ms. Up to 32 idle engines stay open, at about 5 MB each; a query that has to reopen one pays
-about 26 ms. Community has one source, so its engine has no thread limit.
+455 ms. From 0.43.0 / 0.19.0 the engines live in up to `TDB_ENGINE_WORKERS` processes, still at most 4
+threads each, kept open between queries.
 
 ## The audit log costs the same at any size
 
@@ -95,8 +123,8 @@ results are a few rows. See [Saving tokens](../api/mcp.md#saving-tokens-lean-mod
 
 ## Timeouts
 
-`TDB_QUERY_TIMEOUT` (default 30 s, enterprise) is enforced by the source database, which
-cancels the query. Measured on MySQL, the cancellation landed 25–33 ms after the limit. A
+`TDB_QUERY_TIMEOUT` (default 30 s; community from 0.19.0) is enforced by the source database, which
+cancels the query, or by TDB itself for files and MongoDB copies. Measured on MySQL, the cancellation landed 25–33 ms after the limit. A
 cancelled query returns 504 and is audited as `query_timeout`.
 
 ---

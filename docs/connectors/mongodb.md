@@ -154,6 +154,13 @@ credential TDB holds cannot be used to change your data if it ever leaks.
 On a server with access control off, there are no privileges to read and the check
 passes. TDB still only reads, but enable access control.
 
+## Memory
+
+From 0.43.0 the copy and the query on it run in a separate process and count towards
+`TDB_ENGINE_MEMORY_MB` (1 GB, or 60% of a smaller container), shared with other MongoDB and file
+queries. A copy near `TDB_MONGO_MAX_BYTES` needs most of that: in a 1 GB container it is refused
+(400 `query_out_of_memory`), where 0.42.1 answered. Give the container 2 GB or more.
+
 ## Timeouts
 
 `TDB_QUERY_TIMEOUT` (default 30 s) covers the copy and the query on it, as one limit: TDB

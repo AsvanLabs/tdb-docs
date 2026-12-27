@@ -16,6 +16,8 @@ for the entry format.
 |---|---|---|---|
 | 400 | `sql_validation_failed` | The SQL is not a single read-only `SELECT` (or `WITH … SELECT`) | Remove the write or the second statement. See [Query](../api/query.md) |
 | 400 | `collection_too_large` | A MongoDB collection holds more documents than `TDB_MONGO_MAX_DOCUMENTS`, or the query would copy more than `TDB_MONGO_MAX_BYTES` (enterprise, from 0.40.0). TDB refuses rather than answer from part of it | Register the source with a `filter` that narrows it, or raise the caps; see [MongoDB](../connectors/mongodb.md#narrowing-a-large-collection) |
+| 400 | `result_too_large` | The result is larger than `TDB_MAX_RESPONSE_BYTES`, 16 MB by default (from 0.43.0 / 0.19.0). TDB refuses rather than cut it | Select fewer columns or rows, aggregate, read it in pages or as a stream (enterprise), or raise the limit |
+| 400 | `query_out_of_memory` | A query on a CSV, Parquet or DuckDB file, or on a MongoDB copy, needs more memory than `TDB_ENGINE_MEMORY_MB` allows (from 0.43.0 / 0.19.0) | Filter or aggregate more, try again when fewer queries are running, or raise the limit |
 | 400 | `query_failed` | `Query failed: …` — the source rejected the SQL: unknown column or table, syntax error, a value that does not convert (from community 0.12.4 / enterprise 0.20.3) | Fix the SQL; the source's own message follows |
 | 400 | `limit_exceeds_max` | `limit` is above the deployment's row ceiling (`TDB_MAX_ROWS`, enterprise) | Lower `limit`, aggregate in SQL, or raise `TDB_MAX_ROWS` |
 | 400 | `page_key_has_nulls`, `page_key_not_unique`, `page_key_type`, `page_key_invalid`, `page_key_too_long`, `page_key_required` | The `page_key` could lose or repeat a row, or is malformed (enterprise, from 0.31.0) | See [Reading more than one page](../api/query.md#reading-more-than-one-page) |
@@ -47,11 +49,11 @@ for the entry format.
 | 429 | `rate_limit_exceeded` | The key's per-minute budget is used up (DB-managed keys) | Retry after the `X-RateLimit-Reset` time |
 | 429 | `too_many_streams` | `TDB_MAX_STREAMS` streams are open in this process (enterprise, from 0.31.0) | Retry when one has finished |
 | 429 | `too_many_streams_for_caller` | This caller already holds `TDB_MAX_STREAMS_PER_CALLER` streams (enterprise, from 0.38.5) | Finish or close one of your streams first |
-| 500 | `internal_error` | TDB or the source failed: unreachable source, out of memory. Not the caller's SQL | Check the source and the application log |
+| 500 | `internal_error` | TDB or the source failed. Not the caller's SQL | Check the source and the application log |
 | 503 | `source_unavailable` | The file behind a CSV, Parquet or DuckDB source is missing or unreadable; or (enterprise) TDB could not connect to a database source: on the schema call, and from 0.39.1 on queries, views and MCP tools too (it was `500 internal_error`) | Restore the file or fix its permissions; for a database, the `source_unreachable` log line (from 0.36.0) says why |
-| 503 | `source_busy` | Another process has the DuckDB file open for writing (enterprise, from 0.23.0) | Retry once the writer has closed the file. See [DuckDB](../connectors/duckdb.md#the-file-stays-yours) |
+| 503 | `source_busy` | `TDB_ENGINE_WORKERS` file queries are already running (from 0.43.0 / 0.19.0); or another process has the DuckDB file open for writing (enterprise, from 0.23.0). The message says which | Try again shortly, or raise the number of workers; for a DuckDB file, once the writer has closed it. See [DuckDB](../connectors/duckdb.md#the-file-stays-yours) |
 | 503 | — | `TDB_JWT_SECRET` is not set and a JWT was presented (enterprise) | Set it, or use API keys |
-| 504 | `query_timeout` | The query ran longer than `TDB_QUERY_TIMEOUT` and was cancelled at the source (enterprise database sources) | Narrow the query, add an index, or raise the timeout |
+| 504 | `query_timeout` | The query ran longer than `TDB_QUERY_TIMEOUT` and was cancelled (enterprise; community from 0.19.0) | Narrow the query, add an index, or raise the timeout |
 
 ---
 

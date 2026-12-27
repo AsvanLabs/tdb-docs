@@ -143,6 +143,11 @@ TDB applies the row limit at three levels:
 in memory, so raise it deliberately. Community is fixed at 1,000, with no paging or
 streaming.
 
+**A result also has a size limit: 16 MB** (`TDB_MAX_RESPONSE_BYTES`, both editions, from
+enterprise 0.43.0 / community 0.19.0). A larger one is refused with 400
+`result_too_large`; it is never cut, so `truncated` still only means that rows were left out.
+A stream has no limit on its whole size, only on each batch of rows.
+
 ---
 
 ## Reading more than one page
@@ -449,10 +454,13 @@ See [Audit Log](../security/audit.md) for the full `action` and `reason` sets.
 |---|---|
 | 400 | SQL validation failed (not a SELECT) |
 | 400 | `Query failed: …` — the source rejected the SQL: an unknown column or table, a syntax error, a value that does not convert. The source's own message follows. *From community 0.12.4 / enterprise 0.20.3; earlier releases returned 500.* |
+| 400 | The result is over `TDB_MAX_RESPONSE_BYTES`, or a file query needs more than `TDB_ENGINE_MEMORY_MB` (from enterprise 0.43.0 / community 0.19.0) |
 | 401 | Missing or invalid auth token |
 | 404 | `source_id` (name or UUID) not found |
 | 429 | Rate limit exceeded (DB-managed keys only) |
-| 500 | Query execution error — the source or TDB failed (unreachable source, out of memory). Not the caller's SQL. |
+| 500 | Query execution error — the source or TDB failed. Not the caller's SQL. |
+| 503 | The source cannot be read right now: its file is missing, its database unreachable, or every worker is busy |
+| 504 | The query ran past `TDB_QUERY_TIMEOUT` (enterprise; community from 0.19.0) |
 
 ---
 

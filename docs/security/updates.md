@@ -77,6 +77,36 @@ Edition's security policy and known design constraints, see the
 [`SECURITY.md`](https://github.com/tdb-project/tdb-community/blob/main/SECURITY.md)
 in the open-source repository.
 
+### 2026-12-27 — One query could use up the server's memory
+
+**Both editions; fixed in enterprise 0.43.0 and community 0.19.0.** We know of no use of it.
+
+TDB limited how many rows a query returns, but not how large they are. Anyone with a key allowed to
+query a source could send one short statement whose few rows, or a single value, add up to
+gigabytes. TDB held them in its own memory, so the server ran out and was stopped, for every
+caller, until it was restarted. Repeating the query stopped it again. No data was exposed or changed.
+
+- **CSV, and in enterprise Parquet, DuckDB files and MongoDB:** the SQL itself can build such values,
+  whatever the file holds. We stopped enterprise 0.42.1 and community 0.18.5, each with 2 GB of
+  memory, with one query, over REST and over MCP; on 0.42.1 a stream did it too.
+- **Database sources (enterprise):** the same with a function that builds long text. We stopped
+  0.42.1 through a PostgreSQL source, over REST and MCP. The [wire gateway](../integrations/postgres-wire.md) passes rows on as
+  they arrive and was not affected.
+- **Community also had no time limit on a query.** A few dozen that never end took up every thread, and the server
+  stopped answering, health checks included.
+
+From these versions a result over 16 MB is refused (`TDB_MAX_RESPONSE_BYTES`). File and MongoDB queries run in
+separate processes under one memory limit (`TDB_ENGINE_MEMORY_MB`), and the query that passes it is
+refused and audited, while the others go on. Community stops a query after 30 seconds
+(`TDB_QUERY_TIMEOUT`).
+
+**What remains:** one single huge value from a database server still arrives whole before it is measured. On macOS
+and Windows, outside a container, only the query engine's own memory limit applies.
+
+**Action:** upgrade, and read the [release notes](../release-notes.md) first: a very large result or query that
+worked before may now be refused. Until then, give keys only to callers you trust with the
+server's availability, and let your container platform restart TDB when it stops.
+
 ### 2026-12-27 — A request without credentials could fill the server's memory
 
 **Both editions; fixed in enterprise 0.42.1 and community 0.18.5.** We know of no use of it.

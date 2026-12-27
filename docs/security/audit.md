@@ -158,8 +158,10 @@ Two fields describe the refusal:
 | `internal_error` | The query failed for any other reason, including a driver error from a source that cannot be reached; see the application log (from community 0.17.0 / enterprise 0.28.0) |
 | `invalid_arguments` | An enterprise MCP tool or a view run refused its arguments: a column or function it does not know, or a view parameter that does not fit (from 0.28.0) |
 | `view_not_found` | A view run named a view that does not exist (enterprise, from 0.28.0) |
-| `query_timeout` | The query ran past `TDB_QUERY_TIMEOUT` and was cancelled at the source (enterprise) |
-| `source_busy` | Another process had the DuckDB file open for writing (enterprise, from 0.23.0). See [DuckDB](../connectors/duckdb.md#the-file-stays-yours) |
+| `query_timeout` | The query ran past `TDB_QUERY_TIMEOUT` and was cancelled (enterprise; community from 0.19.0) |
+| `result_too_large` | The result was larger than `TDB_MAX_RESPONSE_BYTES` (from community 0.19.0 / enterprise 0.43.0) |
+| `query_out_of_memory` | A file or MongoDB query needed more than `TDB_ENGINE_MEMORY_MB` (from community 0.19.0 / enterprise 0.43.0) |
+| `source_busy` | `TDB_ENGINE_WORKERS` file queries were already running (from community 0.19.0 / enterprise 0.43.0), or another process had the DuckDB file open for writing (enterprise, from 0.23.0). See [DuckDB](../connectors/duckdb.md#the-file-stays-yours) |
 | `approval_pending`, `approval_denied`, `approval_expired`, `approval_void`, `approval_unresolved`, `approval_requires_identity`, `approval_limit`, `approval_not_found`, `approval_not_approver`, `approval_self` | A [query approval](approvals.md) held, refused or could not be decided (enterprise, Mid-Market, from 0.32.0). See [Errors & audit reasons](../reference/errors.md#query-approvals) |
 | `insufficient_role_required_<role>_have_<role>` | The key's role is below what the endpoint needs (enterprise) |
 | `tool_not_permitted_<tool>` | The key's `allowed_tools` does not include the tool (enterprise) |
