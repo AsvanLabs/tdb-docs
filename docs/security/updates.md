@@ -77,6 +77,40 @@ Edition's security policy and known design constraints, see the
 [`SECURITY.md`](https://github.com/tdb-project/tdb-community/blob/main/SECURITY.md)
 in the open-source repository.
 
+### 2026-12-27 — A request without credentials could fill the server's memory
+
+**Both editions; fixed in enterprise 0.42.1 and community 0.18.5.** We know of no use of it.
+
+TDB read and parsed a request's body before checking its key, with no limit on size, so anyone
+who could reach the port could use up the server's memory: a 400 MB body took enterprise to about
+1.4 GB and community to 860 MB. A body over 4 MB is now refused with 413 on every HTTP route,
+without being read further. `TDB_MAX_REQUEST_BYTES` changes the limit.
+
+In enterprise, `POST /oauth/register`, which takes requests from anyone by design, also stored
+whatever it was sent, and so could fill the disk. It now takes at most 32 KB, keeps at most 1,000
+clients that nobody has signed in through, and answers 503 when no sign-in is configured.
+
+**Action:** upgrade. Until then, set a request body limit on the reverse proxy in front of TDB.
+
+### 2026-12-27 — PostgreSQL: gateway callers' SQL visible to other callers; the `pg_stat_statements` refusal could be bypassed
+
+**Enterprise; fixed in 0.42.1. Community has no PostgreSQL connector.** We know of no use of it.
+
+Every caller of a source shares its one role, and a role sees its own sessions' SQL in
+`pg_stat_activity`. With the [wire gateway](../integrations/postgres-wire.md) on (`TDB_PG_PORT`;
+off by default), a key with no [policy](policies.md) could read the SQL other gateway callers had
+run on the source, values included, while their sessions stayed open. Keys under a policy were
+already refused the view. From 0.42.1 it is refused to every key.
+
+Separately, the refusal of `pg_stat_statements` added in 0.42.0 was incomplete. `table_to_xml`
+takes a relation as a value, so its name could be hidden from the check, and `schema_to_xml` and
+`database_to_xml` return relations without naming them. Where the extension is installed in the
+source's database, that still returned the view, on PostgreSQL 15 with other callers' values.
+From 0.42.1 these functions and `cursor_to_xml` are refused.
+
+**Action:** upgrade. If `pg_stat_statements` is installed in a source's database, also
+[revoke it from TDB's role](../connectors/postgresql.md#sql-that-shows-other-callers-queries-is-refused).
+
 ### 2026-12-11 — A PostgreSQL role in `pg_read_all_stats` or `pg_monitor` exposed other sessions' SQL; `pg_stat_statements` exposed other callers' SQL
 
 **Enterprise; fixed in 0.42.0. Community has no PostgreSQL connector.** We know of no use of it.
@@ -93,7 +127,8 @@ Separately, where the `pg_stat_statements` extension is installed in the source'
 caller could read the statements other callers of the same source had run. On PostgreSQL 15
 that text keeps its values; from 16 values are replaced by `$1`, `$2`, … and table and column
 names remain. This needed no extra grant. From 0.42.0 TDB refuses SQL naming
-`pg_stat_statements` (400 `sql_validation_failed`).
+`pg_stat_statements` (400 `sql_validation_failed`). *(Updated 2026-12-27: that refusal could be
+bypassed until 0.42.1; see the entry above.)*
 
 **Action:** check each PostgreSQL source's role with the query in
 [Use a least-privileged role](../connectors/postgresql.md#use-a-least-privileged-role) and narrow

@@ -270,7 +270,9 @@ SELECT EXISTS (SELECT 1 FROM pg_roles s
        pg_has_role(current_user, 'pg_read_all_stats', 'MEMBER') AS read_all_stats;
 ```
 
-All five should be `false`.
+All five should be `false`. If a deployment genuinely must use such a role,
+`TDB_ALLOW_PRIVILEGED_DB_ROLE=true` turns the check off — see the
+[environment variables](../reference/environment-variables.md).
 
 !!! warning "Upgrading a source on a managed service's admin user (0.42.0)"
     A managed service's admin role may hold `pg_monitor`: Neon's default role does,
@@ -279,7 +281,7 @@ All five should be `false`.
     source's user before upgrading, and if `read_all_stats` is `true`, create a role
     with only the [minimum permissions](#minimum-required-database-permissions).
 
-### `pg_stat_statements` is refused
+### SQL that shows other callers' queries is refused {#sql-that-shows-other-callers-queries-is-refused}
 
 The `pg_stat_statements` extension keeps the SQL every session of a role ran, and every
 caller of a source shares its role. On PostgreSQL 15 the text TDB's queries leave there
@@ -293,9 +295,15 @@ installed in the source's database, also take it away from TDB's role:
 ```sql
 REVOKE ALL ON pg_stat_statements FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION pg_stat_statements(boolean) FROM PUBLIC;
-``` If a deployment genuinely must use such a role,
-`TDB_ALLOW_PRIVILEGED_DB_ROLE=true` turns the check off — see the
-[environment variables](../reference/environment-variables.md).
+```
+
+**From 0.42.1 two more are refused the same way:**
+
+- `pg_stat_activity`, `pg_stat_get_activity` and `pg_stat_get_backend_activity`: they show the SQL
+  other [wire gateway](../integrations/postgres-wire.md) callers ran. Session panels in DBeaver and
+  pgAdmin use them, so those do not work through the gateway.
+- `table_to_xml`, `schema_to_xml`, `database_to_xml` and `cursor_to_xml`: they can read a relation
+  without its name appearing in the SQL.
 
 ### Stop callers ending each other's queries
 
