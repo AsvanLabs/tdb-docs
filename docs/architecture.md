@@ -78,6 +78,7 @@ one before it runs, one with the outcome. See the
   six-character hint (from enterprise 0.20.3; earlier enterprise releases did log
   full keys — see [Security updates](security/updates.md)).
 - **Log lines can't be forged:** line breaks in logged values are escaped.
+  Community 0.20.1 also escapes terminal escapes and other control characters.
 
 ---
 
