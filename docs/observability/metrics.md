@@ -277,7 +277,7 @@ curl -s -H "Authorization: Bearer <KEY>" http://localhost:8000/v1/version
 ```
 
 ```json
-{"version": "0.44.0", "build_sha": "16681a4"}
+{"version": "0.44.1", "build_sha": "74e6dc5"}
 ```
 
 This is the authoritative answer to "what am I running" — worth quoting in a
@@ -297,5 +297,5 @@ No authentication, and **not licence-gated** — this still answers when
 licence has lapsed.
 
 ```json
-{"product": "The Data-Bridge", "version": "0.44.0", "status": "running", "docs": "/docs"}
+{"product": "The Data-Bridge", "version": "0.44.1", "status": "running", "docs": "/docs"}
 ```

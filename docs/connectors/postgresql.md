@@ -305,6 +305,20 @@ REVOKE EXECUTE ON FUNCTION pg_stat_statements(boolean) FROM PUBLIC;
 - `table_to_xml`, `schema_to_xml`, `database_to_xml` and `cursor_to_xml`: they can read a relation
   without its name appearing in the SQL.
 
+**From 0.44.1, functions of the `tablefunc` and `xml2` extensions that run SQL given as text:**
+
+- `crosstab` (and `crosstab2`, `crosstab3`, `crosstab4`) works when each argument is one plain string,
+  `'…'` or `$$…$$` with no backslash, or a whole number. TDB then checks that SQL like the rest of the
+  query. An argument built with `||`, `format()` or a parameter is refused.
+- `connectby` and `xpath_table` are refused. Use `WITH RECURSIVE`, and `xpath()` or `xmltable`.
+
+```sql
+SELECT * FROM crosstab(
+  'SELECT region, quarter, total FROM sales ORDER BY 1, 2',
+  $$VALUES ('Q1'), ('Q2')$$
+) AS t(region text, q1 numeric, q2 numeric);
+```
+
 ### Stop callers ending each other's queries
 
 Every caller of a source runs as its one database role, and PostgreSQL lets a role

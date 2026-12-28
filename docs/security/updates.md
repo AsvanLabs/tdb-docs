@@ -77,6 +77,24 @@ Edition's security policy and known design constraints, see the
 [`SECURITY.md`](https://github.com/tdb-project/tdb-community/blob/main/SECURITY.md)
 in the open-source repository.
 
+### 2026-12-28 — PostgreSQL: `crosstab` could show other callers' SQL and end their queries
+
+**Enterprise; fixed in 0.44.1. Community has no PostgreSQL connector.** Found in our own review. We know of no use of it.
+
+`crosstab` (extension `tablefunc`) runs SQL given to it as text. TDB refuses SQL that names
+`pg_stat_activity` or `pg_terminate_backend`, but a name put together inside that text was not seen.
+Where a source's database has the extension, a key with no [policy](policies.md) could read the SQL
+other callers of the source were running, values included, and end their sessions. `xpath_table`
+(extension `xml2`) and `connectby` (`tablefunc`) also ran unchecked SQL. A policy allows only listed functions, and these are not among them.
+We found no way to write data through them.
+
+From 0.44.1 `crosstab` takes only plain strings, which TDB checks in full, and the other two are refused.
+[What still works](../connectors/postgresql.md#sql-that-shows-other-callers-queries-is-refused).
+
+**Action:** upgrade. Until then, if no query needs these extensions, take them out of reach of
+TDB's role: drop the extension, or revoke `EXECUTE` on its functions from `PUBLIC`. To see whether a
+database has them: `SELECT extname FROM pg_extension WHERE extname IN ('tablefunc', 'xml2');`
+
 ### 2026-12-27 — Changes by administrators were not in the audit log
 
 **Fixed in enterprise 0.44.0 and community 0.20.0.** Found in our own review.
