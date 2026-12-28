@@ -258,8 +258,8 @@ against different databases and cannot share sessions. Idle connections are
 closed after 5 minutes, so a burst does not hold its peak indefinitely, and
 pooled sessions remain read-only across reuse exactly as fresh ones are.
 
-PostgreSQL only in this release. MySQL, SQL Server, Snowflake and ClickHouse ignore the
-variable and continue to connect per query.
+PostgreSQL only in this release. MySQL, SQL Server, Snowflake, ClickHouse and
+MongoDB ignore the variable and continue to connect per query.
 
 **Sizing it by measurement rather than by guess (0.6.0 and later).** A pool that
 is too small does not fail — it queues, and the wait is invisible in query
